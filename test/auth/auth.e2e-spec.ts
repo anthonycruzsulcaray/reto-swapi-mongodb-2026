@@ -1,6 +1,11 @@
 jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 
-import { INestApplication } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    INestApplication,
+    UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { AuthService } from '../../src/reto-swapi/application/service/auth.service';
@@ -77,6 +82,24 @@ describe('AuthController endpoints', () => {
         expect(authService.register).not.toHaveBeenCalled();
     });
 
+    it('POST /auth/register maps application errors to HTTP responses', async () => {
+        authService.register.mockRejectedValueOnce(
+            new BadRequestException('Password must not exceed 72 bytes'),
+        );
+        await request(app.getHttpServer())
+            .post('/auth/register')
+            .send({ name: 'Leia', email: 'leia@example.com', password: 'valid-password' })
+            .expect(400);
+
+        authService.register.mockRejectedValueOnce(
+            new ConflictException('An account with this email already exists'),
+        );
+        await request(app.getHttpServer())
+            .post('/auth/register')
+            .send({ name: 'Leia', email: 'leia@example.com', password: 'valid-password' })
+            .expect(409);
+    });
+
     it('POST /auth/login returns a bearer token', async () => {
         await request(app.getHttpServer())
             .post('/auth/login')
@@ -97,5 +120,14 @@ describe('AuthController endpoints', () => {
             .expect(400);
 
         expect(authService.login).not.toHaveBeenCalled();
+    });
+
+    it('POST /auth/login maps invalid credentials to unauthorized', async () => {
+        authService.login.mockRejectedValueOnce(new UnauthorizedException('Invalid credentials'));
+
+        await request(app.getHttpServer())
+            .post('/auth/login')
+            .send({ email: 'leia@example.com', password: 'valid-password' })
+            .expect(401);
     });
 });

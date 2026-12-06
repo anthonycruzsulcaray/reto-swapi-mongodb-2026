@@ -1,12 +1,8 @@
-import { Inject, Injectable } from "@nestjs/common";
 import { FilmBodyEnglish, FilmBodyPaged } from "../../domain/entities/film.entities";
-import { FILM_REPOSITORY } from "../../domain/repository/film.repository"
 import type { FilmRepository } from "../../domain/repository/film.repository"
 
-@Injectable()
 export class FilmService {
     constructor(
-        @Inject(FILM_REPOSITORY)
         private readonly filmRepository: FilmRepository,
     ) { }
 

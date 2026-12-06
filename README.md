@@ -26,6 +26,28 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Arquitectura
+
+El proyecto utiliza Clean Architecture organizada por capas y con dependencias
+orientadas hacia el interior. Mantén este enfoque como única arquitectura del
+proyecto: no introduzcas arquitecturas paralelas ni mezcles responsabilidades
+entre capas.
+
+- `domain`: entidades y contratos de repositorio, sin dependencias de frameworks
+  ni de infraestructura.
+- `application`: casos de uso y puertos que describen lo que la aplicación
+  necesita. `AuthService` usa actualmente excepciones HTTP de Nest para
+  conservar el comportamiento de la API; los demás servicios de aplicación no
+  dependen de Nest.
+- `infrastructure`: adaptadores de persistencia, API externa, JWT, bcrypt y UUID,
+  además de módulos y controladores Nest. Los módulos conectan los puertos con
+  sus adaptadores.
+
+Los controladores aplican validación Joi y delegan en los servicios de
+aplicación. Las excepciones HTTP lanzadas por `AuthService` se propagan a Nest;
+los casos de uso pueden probarse con repositorios y proveedores simulados, sin
+conectarse a servicios externos.
+
 ## Project setup
 
 ```bash

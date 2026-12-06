@@ -1,16 +1,23 @@
-jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
-
-import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
-import { compare, hash } from 'bcryptjs';
-import { AuthService } from '../../src/reto-swapi/application/service/auth.service';
+import {
+    BadRequestException,
+    ConflictException,
+    UnauthorizedException,
+} from '@nestjs/common';
+import {
+    AuthService,
+} from '../../src/reto-swapi/application/service/auth.service';
 import { UserAlreadyExistsError } from '../../src/reto-swapi/domain/repository/authentication.repository';
 import type { AuthenticationRepository } from '../../src/reto-swapi/domain/repository/authentication.repository';
 import type { AccessTokenProvider } from '../../src/reto-swapi/domain/repository/access-token.provider';
+import type { IdGenerator } from '../../src/reto-swapi/application/port/id-generator';
+import type { PasswordHasher } from '../../src/reto-swapi/application/port/password-hasher';
 
 describe('AuthService', () => {
     let authService: AuthService;
     let authenticationRepository: jest.Mocked<AuthenticationRepository>;
     let accessTokenProvider: jest.Mocked<AccessTokenProvider>;
+    let passwordHasher: jest.Mocked<PasswordHasher>;
+    let idGenerator: jest.Mocked<IdGenerator>;
 
     beforeEach(() => {
         authenticationRepository = {
@@ -20,10 +27,22 @@ describe('AuthService', () => {
         accessTokenProvider = {
             generateToken: jest.fn(),
         };
-        authService = new AuthService(authenticationRepository, accessTokenProvider);
+        passwordHasher = {
+            hash: jest.fn().mockResolvedValue('hashed-password'),
+            verify: jest.fn().mockResolvedValue(true),
+        };
+        idGenerator = {
+            generate: jest.fn().mockReturnValue('test-uuid'),
+        };
+        authService = new AuthService(
+            authenticationRepository,
+            accessTokenProvider,
+            passwordHasher,
+            idGenerator,
+        );
     });
 
-    it('registers a normalized user with a bcrypt password hash', async () => {
+    it('registers a normalized user with a hashed password', async () => {
         authenticationRepository.createUser.mockImplementation(async (user) => ({
             ...user,
             id: 21,
@@ -43,18 +62,19 @@ describe('AuthService', () => {
             uuid: 'test-uuid',
             name: 'Leia Organa',
             email: 'leia@example.com',
-            passwordHash: expect.any(String),
+            passwordHash: 'hashed-password',
         });
-        expect(createdUser.passwordHash).not.toBe('secret-pass');
-        await expect(compare('secret-pass', createdUser.passwordHash)).resolves.toBe(true);
+        expect(passwordHasher.hash).toHaveBeenCalledWith('secret-pass');
+        expect(idGenerator.generate).toHaveBeenCalledTimes(1);
     });
 
     it('rejects duplicate email registration', async () => {
         authenticationRepository.createUser.mockRejectedValue(new UserAlreadyExistsError());
 
-        await expect(authService.register('Leia', 'leia@example.com', 'secret-pass')).rejects.toThrow(
-            new ConflictException('An account with this email already exists'),
-        );
+        await expect(authService.register('Leia', 'leia@example.com', 'secret-pass'))
+            .rejects.toThrow(
+                new ConflictException('An account with this email already exists'),
+            );
     });
 
     it('rethrows unexpected errors during registration', async () => {
@@ -70,17 +90,17 @@ describe('AuthService', () => {
         await expect(
             authService.register('Leia', 'leia@example.com', 'é'.repeat(37)),
         ).rejects.toThrow(new BadRequestException('Password must not exceed 72 bytes'));
+        expect(passwordHasher.hash).not.toHaveBeenCalled();
         expect(authenticationRepository.createUser).not.toHaveBeenCalled();
     });
 
     it('issues a bearer token after valid credentials', async () => {
-        const passwordHash = await hash('secret-pass', 4);
         authenticationRepository.findByEmail.mockResolvedValue({
             id: 21,
             uuid: 'user-uuid',
             name: 'Leia Organa',
             email: 'leia@example.com',
-            passwordHash,
+            passwordHash: 'stored-hash',
         });
         accessTokenProvider.generateToken.mockResolvedValue({
             accessToken: 'signed-token',
@@ -93,6 +113,7 @@ describe('AuthService', () => {
             expiresIn: 900,
         });
         expect(authenticationRepository.findByEmail).toHaveBeenCalledWith('leia@example.com');
+        expect(passwordHasher.verify).toHaveBeenCalledWith('secret-pass', 'stored-hash');
         expect(accessTokenProvider.generateToken).toHaveBeenCalledWith({
             id: 21,
             uuid: 'user-uuid',
@@ -104,37 +125,35 @@ describe('AuthService', () => {
     it('rejects login when the account does not exist', async () => {
         authenticationRepository.findByEmail.mockResolvedValue(null);
 
-        await expect(authService.login('leia@example.com', 'secret-pass')).rejects.toThrow(
-            new UnauthorizedException('Invalid credentials'),
-        );
+        await expect(authService.login('leia@example.com', 'secret-pass'))
+            .rejects.toThrow(new UnauthorizedException('Invalid credentials'));
+        expect(passwordHasher.verify).not.toHaveBeenCalled();
         expect(accessTokenProvider.generateToken).not.toHaveBeenCalled();
     });
 
     it('rejects login when the password is incorrect', async () => {
-        const passwordHash = await hash('secret-pass', 4);
         authenticationRepository.findByEmail.mockResolvedValue({
             id: 21,
             uuid: 'user-uuid',
             name: 'Leia Organa',
             email: 'leia@example.com',
-            passwordHash,
+            passwordHash: 'stored-hash',
         });
+        passwordHasher.verify.mockResolvedValue(false);
 
-        await expect(authService.login('leia@example.com', 'wrong-password')).rejects.toThrow(
-            new UnauthorizedException('Invalid credentials'),
-        );
+        await expect(authService.login('leia@example.com', 'wrong-password'))
+            .rejects.toThrow(new UnauthorizedException('Invalid credentials'));
         expect(accessTokenProvider.generateToken).not.toHaveBeenCalled();
     });
 
     it('propagates token provider errors', async () => {
-        const passwordHash = await hash('secret-pass', 4);
         const error = new Error('token provider unavailable');
         authenticationRepository.findByEmail.mockResolvedValue({
             id: 21,
             uuid: 'user-uuid',
             name: 'Leia Organa',
             email: 'leia@example.com',
-            passwordHash,
+            passwordHash: 'stored-hash',
         });
         accessTokenProvider.generateToken.mockRejectedValue(error);
 

@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { FilmService } from '../../application/service/film.service';
+import type { FilmRepository } from '../../domain/repository/film.repository';
 import { StarWarsService } from '../../application/service/starwars.service';
+import type { StarwarsRepository } from '../../domain/repository/starwars.repository';
 import { FILM_REPOSITORY } from '../../domain/repository/film.repository';
 import { STARWARS_REPOSITORY } from '../../domain/repository/starwars.repository';
 import { MongoModule } from './mongo.module';
@@ -13,12 +15,20 @@ import { StarwarsApiRest } from '../persistence/api/swapi.api';
 @Module({
     imports: [HttpModule, MongoModule, MysqlModule, AuthModule],
     providers: [
-        FilmService,
+        {
+            provide: FilmService,
+            useFactory: (repository: FilmRepository) => new FilmService(repository),
+            inject: [FILM_REPOSITORY],
+        },
         {
             provide: FILM_REPOSITORY,
             useClass: HybridFilmRepository,
         },
-        StarWarsService,
+        {
+            provide: StarWarsService,
+            useFactory: (repository: StarwarsRepository) => new StarWarsService(repository),
+            inject: [STARWARS_REPOSITORY],
+        },
         {
             provide: STARWARS_REPOSITORY,
             useClass: StarwarsApiRest,
@@ -26,4 +36,4 @@ import { StarwarsApiRest } from '../persistence/api/swapi.api';
     ],
     exports: [FILM_REPOSITORY, FilmService, StarWarsService],
 })
-export class StarwarsModule {}
+export class StarwarsModule { }
