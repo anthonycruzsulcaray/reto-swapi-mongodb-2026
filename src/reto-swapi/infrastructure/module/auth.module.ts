@@ -18,58 +18,61 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { MysqlModule } from './mysql.module';
 
 @Module({
-    imports: [
-        MysqlModule,
-        JwtModule.registerAsync({
-            inject: [ConfigService],
-            useFactory: (configService: ConfigService) => ({
-                secret: configService.getOrThrow<string>('auth.jwtSecret'),
-                signOptions: {
-                    algorithm: 'HS256',
-                    expiresIn: configService.getOrThrow<number>('auth.jwtExpirationSeconds'),
-                },
-            }),
-        }),
-    ],
-    providers: [
-        {
-            provide: AuthService,
-            useFactory: (
-                authenticationRepository: AuthenticationRepository,
-                accessTokenProvider: AccessTokenProvider,
-                passwordHasher: PasswordHasher,
-                idGenerator: IdGenerator,
-            ) => new AuthService(
-                authenticationRepository,
-                accessTokenProvider,
-                passwordHasher,
-                idGenerator,
-            ),
-            inject: [
-                AUTHENTICATION_REPOSITORY,
-                ACCESS_TOKEN_PROVIDER,
-                PASSWORD_HASHER,
-                ID_GENERATOR,
-            ],
+  imports: [
+    MysqlModule,
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>('auth.jwtSecret'),
+        signOptions: {
+          algorithm: 'HS256',
+          expiresIn: configService.getOrThrow<number>(
+            'auth.jwtExpirationSeconds',
+          ),
         },
-        JwtAuthGuard,
-        {
-            provide: AUTHENTICATION_REPOSITORY,
-            useClass: MysqlAuthenticationRepository,
-        },
-        {
-            provide: ACCESS_TOKEN_PROVIDER,
-            useClass: JwtAccessTokenProvider,
-        },
-        {
-            provide: PASSWORD_HASHER,
-            useClass: BcryptPasswordHasher,
-        },
-        {
-            provide: ID_GENERATOR,
-            useClass: UuidIdGenerator,
-        },
-    ],
-    exports: [AuthService, JwtAuthGuard, JwtModule],
+      }),
+    }),
+  ],
+  providers: [
+    {
+      provide: AuthService,
+      useFactory: (
+        authenticationRepository: AuthenticationRepository,
+        accessTokenProvider: AccessTokenProvider,
+        passwordHasher: PasswordHasher,
+        idGenerator: IdGenerator,
+      ) =>
+        new AuthService(
+          authenticationRepository,
+          accessTokenProvider,
+          passwordHasher,
+          idGenerator,
+        ),
+      inject: [
+        AUTHENTICATION_REPOSITORY,
+        ACCESS_TOKEN_PROVIDER,
+        PASSWORD_HASHER,
+        ID_GENERATOR,
+      ],
+    },
+    JwtAuthGuard,
+    {
+      provide: AUTHENTICATION_REPOSITORY,
+      useClass: MysqlAuthenticationRepository,
+    },
+    {
+      provide: ACCESS_TOKEN_PROVIDER,
+      useClass: JwtAccessTokenProvider,
+    },
+    {
+      provide: PASSWORD_HASHER,
+      useClass: BcryptPasswordHasher,
+    },
+    {
+      provide: ID_GENERATOR,
+      useClass: UuidIdGenerator,
+    },
+  ],
+  exports: [AuthService, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

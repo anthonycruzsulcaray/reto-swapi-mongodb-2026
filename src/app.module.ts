@@ -10,11 +10,11 @@ import { StarwarsModule } from './reto-swapi/infrastructure/module/starwars.modu
   imports: [
     ConfigModule.forRoot({
       load: [configuration],
-      isGlobal: true
+      isGlobal: true,
     }),
     AuthModule,
-    StarwarsModule
+    StarwarsModule,
   ],
-  controllers: [AuthController, StarwarsController]
+  controllers: [AuthController, StarwarsController],
 })
-export class AppModule { }
+export class AppModule {}

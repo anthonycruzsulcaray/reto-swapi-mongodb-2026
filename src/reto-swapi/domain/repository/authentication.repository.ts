@@ -1,15 +1,15 @@
-import { AuthUser, RegisterAuthUser } from "../entities/user-auth";
+import { AuthUser, RegisterAuthUser } from '../entities/user-auth';
 
 export const AUTHENTICATION_REPOSITORY = Symbol('AUTHENTICATION_REPOSITORY');
 
 export class UserAlreadyExistsError extends Error {
-    constructor() {
-        super('An account with this email already exists');
-        this.name = 'UserAlreadyExistsError';
-    }
+  constructor() {
+    super('An account with this email already exists');
+    this.name = 'UserAlreadyExistsError';
+  }
 }
 
 export interface AuthenticationRepository {
-    createUser(user: RegisterAuthUser): Promise<AuthUser>;
-    findByEmail(email: string): Promise<AuthUser | null>;
+  createUser(user: RegisterAuthUser): Promise<AuthUser>;
+  findByEmail(email: string): Promise<AuthUser | null>;
 }

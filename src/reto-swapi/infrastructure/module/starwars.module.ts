@@ -10,30 +10,31 @@ import { MongoModule } from './mongo.module';
 import { MysqlModule } from './mysql.module';
 import { AuthModule } from './auth.module';
 import { HybridFilmRepository } from '../repository/film.repository';
-import { StarwarsApiRest } from '../persistence/api/swapi.api';
+import { StarwarsApiRest } from '../external-api/swapi.api';
 
 @Module({
-    imports: [HttpModule, MongoModule, MysqlModule, AuthModule],
-    providers: [
-        {
-            provide: FilmService,
-            useFactory: (repository: FilmRepository) => new FilmService(repository),
-            inject: [FILM_REPOSITORY],
-        },
-        {
-            provide: FILM_REPOSITORY,
-            useClass: HybridFilmRepository,
-        },
-        {
-            provide: StarWarsService,
-            useFactory: (repository: StarwarsRepository) => new StarWarsService(repository),
-            inject: [STARWARS_REPOSITORY],
-        },
-        {
-            provide: STARWARS_REPOSITORY,
-            useClass: StarwarsApiRest,
-        },
-    ],
-    exports: [FILM_REPOSITORY, FilmService, StarWarsService],
+  imports: [HttpModule, MongoModule, MysqlModule, AuthModule],
+  providers: [
+    {
+      provide: FilmService,
+      useFactory: (repository: FilmRepository) => new FilmService(repository),
+      inject: [FILM_REPOSITORY],
+    },
+    {
+      provide: FILM_REPOSITORY,
+      useClass: HybridFilmRepository,
+    },
+    {
+      provide: StarWarsService,
+      useFactory: (repository: StarwarsRepository) =>
+        new StarWarsService(repository),
+      inject: [STARWARS_REPOSITORY],
+    },
+    {
+      provide: STARWARS_REPOSITORY,
+      useClass: StarwarsApiRest,
+    },
+  ],
+  exports: [FILM_REPOSITORY, FilmService, StarWarsService],
 })
-export class StarwarsModule { }
+export class StarwarsModule {}

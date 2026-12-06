@@ -4,17 +4,9 @@ import { MysqlConfig } from '../persistence/mysql/connection/mysqlConnect';
 import { AuthQueryMysql } from '../persistence/mysql/query/auth.query';
 
 @Module({
-    imports: [],
-    controllers: [],
-    providers: [
-        MysqlConfig,
-        FilmQueryMysql,
-        AuthQueryMysql
-    ],
-    exports: [
-        FilmQueryMysql,
-        AuthQueryMysql
-    ]
+  imports: [],
+  controllers: [],
+  providers: [MysqlConfig, FilmQueryMysql, AuthQueryMysql],
+  exports: [FilmQueryMysql, AuthQueryMysql],
 })
-
-export class MysqlModule { }
+export class MysqlModule {}

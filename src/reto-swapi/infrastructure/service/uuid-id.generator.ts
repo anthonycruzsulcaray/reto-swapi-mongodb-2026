@@ -4,7 +4,7 @@ import type { IdGenerator } from '../../application/port/id-generator';
 
 @Injectable()
 export class UuidIdGenerator implements IdGenerator {
-    generate(): string {
-        return v4();
-    }
+  generate(): string {
+    return v4();
+  }
 }
