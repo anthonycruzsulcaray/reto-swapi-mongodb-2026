@@ -14,9 +14,9 @@ describe('JWTValidation', () => {
   });
 
   it('rejects a secret shorter than 32 bytes', () => {
-    expect(() =>
-      jwtValidation.validateEnvironmentJWTsecret('short'),
-    ).toThrow('JWT_SECRET must be at least 32 bytes long');
+    expect(() => jwtValidation.validateEnvironmentJWTsecret('short')).toThrow(
+      'JWT_SECRET must be at least 32 bytes long',
+    );
   });
 
   it('accepts a positive integer expiration', () => {

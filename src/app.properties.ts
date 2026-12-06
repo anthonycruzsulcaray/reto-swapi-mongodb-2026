@@ -14,4 +14,10 @@ export default () => ({
     jwtSecret: process.env.JWT_SECRET,
     jwtExpirationSeconds: Number(process.env.JWT_EXPIRATION_SECONDS),
   },
+  security: {
+    rateLimitTtlMs: Number(process.env.RATE_LIMIT_TTL_MS),
+    rateLimitMax: Number(process.env.RATE_LIMIT_MAX),
+    requestTimeoutMs: Number(process.env.REQUEST_TIMEOUT_MS),
+    swapiTimeoutMs: Number(process.env.SWAPI_TIMEOUT_MS),
+  },
 });
