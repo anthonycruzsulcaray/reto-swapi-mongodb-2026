@@ -1,27 +1,13 @@
 import serverlessMysql, { ServerlessMysql } from 'serverless-mysql';
 import { ConfigService } from '@nestjs/config';
-import { Injectable, OnApplicationShutdown } from '@nestjs/common';
-
-interface MysqlConnectionParameters {
-  host?: string;
-  port?: number;
-  user?: string;
-  password?: string;
-  database?: string;
-}
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
-export class MysqlConfig implements OnApplicationShutdown {
-  private readonly connections: ServerlessMysql[] = [];
-
+export class MysqlConfig {
   constructor(private configService: ConfigService) {}
 
   conn(database?: string): ServerlessMysql {
-    const configParameters = {
-      ...this.configService.getOrThrow<MysqlConnectionParameters>(
-        'mysqlParameters',
-      ),
-    };
+    let configParameters = this.configService.get('mysqlParameters');
     if (database) {
       configParameters.database = database;
     }
@@ -34,15 +20,6 @@ export class MysqlConfig implements OnApplicationShutdown {
         /*console.log('onConnect...');*/
       },
     };
-    const connection = serverlessMysql(configMysql);
-    this.connections.push(connection);
-    return connection;
-  }
-
-  onApplicationShutdown(): void {
-    for (const connection of this.connections) {
-      connection.quit();
-    }
-    this.connections.length = 0;
+    return serverlessMysql(configMysql);
   }
 }

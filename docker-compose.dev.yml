@@ -17,6 +17,10 @@ services:
       MONGO_DB: ${MONGO_DB}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-900}
+      RATE_LIMIT_TTL_MS: ${RATE_LIMIT_TTL_MS:-60000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-2}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-15000}
+      SWAPI_TIMEOUT_MS: ${SWAPI_TIMEOUT_MS:-10000}
     depends_on:
       mysql:
         condition: service_started

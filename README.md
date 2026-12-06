@@ -88,6 +88,28 @@ Configura `JWT_SECRET` con una clave aleatoria de al menos 32 bytes.
 El login devuelve `accessToken`, `tokenType` y `expiresIn`; el payload del token incluye
 `id`, `uuid`, `name` y `email` del usuario, y se verifica su firma HS256 y expiración.
 
+## Límites de solicitudes y tiempos de espera
+
+La API aplica por dirección IP un máximo predeterminado de 100 solicitudes cada
+60 segundos. Las respuestas que exceden el límite reciben HTTP 429. Cada operación
+de la API tiene un máximo de 15 segundos para responder (HTTP 408 al vencer), y
+las llamadas salientes a SWAPI vencen a los 5 segundos.
+
+Puedes ajustar estos valores en `.env`; Docker Compose los transfiere al contenedor:
+
+| Variable | Predeterminado | Descripción |
+| --- | ---: | --- |
+| `RATE_LIMIT_MAX` | `100` | Solicitudes permitidas por IP en la ventana |
+| `RATE_LIMIT_TTL_MS` | `60000` | Duración de la ventana en milisegundos |
+| `REQUEST_TIMEOUT_MS` | `15000` | Tiempo máximo de respuesta de la API |
+| `SWAPI_TIMEOUT_MS` | `5000` | Tiempo máximo de espera de cada llamada a SWAPI |
+
+El contador del limitador se guarda en memoria, por lo que se reinicia al reiniciar
+el contenedor y no se comparte entre réplicas. Para varios contenedores o réplicas,
+usa almacenamiento compartido para el limitador o aplica el límite en un proxy/WAF.
+Si despliegas detrás de un proxy, configura la confianza de proxy de Express solo
+para los proxies conocidos, para que la IP del cliente no pueda falsificarse.
+
 Ejemplo de uso:
 
 ```bash
@@ -118,6 +140,9 @@ $ npm run start:prod
 
 ## Docker local de desarrollo
 
+Los comandos completos para levantar el proyecto con Docker están disponibles en
+[`docker-command.txt`](./docker-command.txt).
+
 1. Si no tienes `.env`, copia `.env.example` a `.env`; si ya existe, agrega las
    variables que falten sin reemplazar tus valores. Usa contraseñas y `JWT_SECRET`
    propios. No subas `.env` al repositorio.
@@ -141,6 +166,54 @@ conservan en volúmenes al detener los contenedores con
 `docker compose -p swapi-dev -f docker-compose.dev.yml down`; `down -v` también
 elimina permanentemente esos datos. Studio 3T se conecta a `localhost` en el
 puerto de `MONGO_PORT_DOCKER`.
+
+### Aplicar cambios en Docker
+
+Usa siempre el nombre de proyecto `swapi-dev` y el archivo de desarrollo en los
+comandos locales. Omitir `-p swapi-dev` hace que Compose derive otro nombre del
+directorio y cree contenedores separados; si los servicios existentes ya usan
+los puertos `3000`, `3307` o `27018`, el inicio fallará porque esos puertos ya
+están ocupados.
+
+Si cambiaste valores de configuración de la API en `.env` o en Compose, recrea
+solo la API para aplicar los nuevos valores, sin reiniciar MySQL ni MongoDB:
+
+```bash
+docker compose -p swapi-dev -f docker-compose.dev.yml up -d --no-deps --force-recreate api
+docker compose -p swapi-prod up -d --force-recreate api
+```
+
+Si modificaste el código de la API o el `Dockerfile`, reconstruye y recrea solo
+la API. `--no-deps` evita intentar iniciar de nuevo las bases de datos cuando ya
+están ejecutándose:
+
+```bash
+docker compose -p swapi-dev -f docker-compose.dev.yml up -d --build --no-deps --force-recreate api
+docker compose -p swapi-prod up --build -d api
+```
+
+Para iniciar por primera vez todo el entorno local, incluyendo API, MySQL y
+MongoDB, usa:
+
+```bash
+docker compose -p swapi-dev -f docker-compose.dev.yml up -d --build
+```
+
+Comprueba el estado y, si estás probando el rate limit, verifica el valor que
+recibió la API:
+
+```bash
+docker compose -p swapi-dev -f docker-compose.dev.yml ps
+docker compose -p swapi-dev -f docker-compose.dev.yml exec api node -p "process.env.RATE_LIMIT_MAX"
+```
+
+El segundo comando debe mostrar el límite configurado, por ejemplo `2`. Si
+aparece un error de puerto ocupado, revisa qué contenedores están activos con
+`docker ps`; no inicies otro proyecto Compose ni detengas contenedores hasta
+identificar cuál usa ese puerto.
+
+Usa solo el comando del entorno que corresponda. Los comandos completos están
+en [`docker-command.txt`](./docker-command.txt).
 
 Esta configuración es para desarrollo local. Para EC2, primero construye y
 prueba la imagen de la API; en producción recomiendo usar Amazon RDS para MySQL

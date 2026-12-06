@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { HttpModule } from '@nestjs/axios';
 import { FilmService } from '../../application/service/film.service';
 import type { FilmRepository } from '../../domain/repository/film.repository';
@@ -13,7 +14,17 @@ import { HybridFilmRepository } from '../repository/film.repository';
 import { StarwarsApiRest } from '../external-api/swapi.api';
 
 @Module({
-  imports: [HttpModule, MongoModule, MysqlModule, AuthModule],
+  imports: [
+    HttpModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        timeout: configService.getOrThrow<number>('security.swapiTimeoutMs'),
+      }),
+    }),
+    MongoModule,
+    MysqlModule,
+    AuthModule,
+  ],
   providers: [
     {
       provide: FilmService,

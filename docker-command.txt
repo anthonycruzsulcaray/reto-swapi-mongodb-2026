@@ -12,10 +12,55 @@ IMPORTANTE
   y conecta con MySQL/MongoDB externos.
 - docker-compose.dev.yml es para DESARROLLO local: inicia API, MySQL y MongoDB
   en contenedores.
+- En desarrollo usa siempre -p swapi-dev junto con
+  -f docker-compose.dev.yml. Si omites -p, Compose puede crear otro proyecto
+  con contenedores duplicados que intenten publicar los mismos puertos (3000,
+  3307 y 27018).
 - No subas ni compartas .env. Para pruebas, usa credenciales y bases de staging;
   no conectes pruebas locales a bases con datos de produccion.
 - Los nombres de proyecto swapi-dev y swapi-prod mantienen separados los
   contenedores y volumenes de cada entorno.
+
+ACTUALIZAR LOS CONTENEDORES DESPUES DE CAMBIOS
+---------------------------------------------
+
+No es necesario borrar la imagen existente. Usa una de estas dos opciones,
+segun el tipo de cambio:
+
+1. Si cambiaste valores de configuracion (por ejemplo, variables en .env o en
+   environment de Compose), recrea la API para aplicar esos valores. Si las
+   bases ya estan ejecutandose, --no-deps evita intentar iniciarlas de nuevo:
+
+   Desarrollo:
+   docker compose -p swapi-dev -f docker-compose.dev.yml up -d --no-deps --force-recreate api
+
+   Produccion:
+   docker compose -p swapi-prod up -d --force-recreate api
+
+2. Si cambiaste el codigo de la API o el Dockerfile, reconstruye la imagen e
+   inicia solo la API, sin reiniciar las bases de datos:
+
+   Desarrollo:
+   docker compose -p swapi-dev -f docker-compose.dev.yml up -d --build --no-deps --force-recreate api
+
+   Produccion:
+   docker compose -p swapi-prod up --build -d api
+
+La primera opcion reutiliza la imagen actual; la segunda reconstruye la imagen
+de la API. En un primer inicio local, levanta todos los servicios:
+
+   docker compose -p swapi-dev -f docker-compose.dev.yml up -d --build
+
+Para comprobar el estado del entorno y el limite recibido por la API:
+
+   docker compose -p swapi-dev -f docker-compose.dev.yml ps
+   docker compose -p swapi-dev -f docker-compose.dev.yml exec api node -p "process.env.RATE_LIMIT_MAX"
+
+Si Compose informa que un puerto ya esta ocupado, revisa los contenedores activos
+con `docker ps` y confirma que estas usando el mismo nombre de proyecto antes de
+iniciar otro. No detengas contenedores hasta identificar que servicio los usa.
+No uses `down -v` para actualizar: ese comando tambien borra los volumenes y los
+datos locales de MySQL y MongoDB.
 
 
 DESARROLLO LOCAL: docker-compose.dev.yml
@@ -34,6 +79,19 @@ En primer plano, detener con Ctrl+C.
 Construir e iniciar en segundo plano:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml up --build -d
+
+Si la imagen ya fue reconstruida y solo quieres iniciar o actualizar los
+contenedores existentes, usa `up` sin `--build`. Compose iniciara los
+contenedores detenidos y recreara los que deban usar una imagen o configuracion
+actualizada.
+
+En primer plano, mostrando los logs:
+
+   docker compose -p swapi-dev -f docker-compose.dev.yml up
+
+En segundo plano:
+
+   docker compose -p swapi-dev -f docker-compose.dev.yml up -d
 
 Ver estado:
 

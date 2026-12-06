@@ -24,6 +24,12 @@ Para revisar un archivo específico usa, por ejemplo,
 de `src` y `test`. En PowerShell, si la política de ejecución bloquea `npm.ps1`,
 usa `npm.cmd` (o `npx.cmd`) con los mismos argumentos.
 
+La compilación (`npm run build`), ESLint (`npm run lint` o `npx eslint <archivo>`)
+y las pruebas automatizadas unitarias o end-to-end pueden ejecutarse sin pedir
+permiso previo. Son verificaciones rutinarias del proyecto; la autorización para
+compilar incluye generar los archivos de salida habituales. Esto no autoriza
+comandos que modifican archivos fuente, como `lint:fix` o `format`.
+
 Las pruebas unitarias usan nombres `*.spec.ts`; las pruebas de controlador HTTP
 se nombran `*.e2e-spec.ts` y se ejecutan con la configuración
 `test/jest-e2e.json`.
@@ -110,6 +116,10 @@ claves `snake_case`; conserva esos nombres en los mapeos y respuestas públicas.
 
 ## Seguridad
 
+- No crees commits, no hagas push ni abras pull requests en GitHub sin el
+  consentimiento explícito del usuario. Antes de realizar cualquiera de estas
+  acciones, solicita aprobación; no la infieras de una petición para implementar
+  o revisar cambios.
 - Usa consultas SQL parametrizadas para todos los valores dinámicos; no
   construyas SQL concatenando entradas de usuario.
 - Valida las entradas en los límites HTTP y define límites superiores para
