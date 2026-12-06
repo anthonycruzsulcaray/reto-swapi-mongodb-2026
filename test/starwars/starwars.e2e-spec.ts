@@ -118,6 +118,16 @@ describe('StarwarsController endpoints', () => {
     expect(filmService.getListFilms).toHaveBeenCalledWith(1, 10);
   });
 
+  it('rejects page sizes above the configured maximum', async () => {
+    await request(app.getHttpServer())
+      .get('/starwars/films')
+      .query({ page: 1, size: 101 })
+      .set('Authorization', await authorizationHeader())
+      .expect(400);
+
+    expect(filmService.getListFilms).not.toHaveBeenCalled();
+  });
+
   it('GET /starwars/films/:id returns a stored film', async () => {
     await request(app.getHttpServer())
       .get('/starwars/films/1')
@@ -137,6 +147,24 @@ describe('StarwarsController endpoints', () => {
       .expect(film);
 
     expect(filmService.createFilm).toHaveBeenCalledWith(newFilm);
+  });
+
+  it('rejects film relationship arrays above the configured maximum', async () => {
+    const oversizedFilm = {
+      ...newFilm,
+      characters: Array.from(
+        { length: 101 },
+        (_, index) => `character-${index}`,
+      ),
+    };
+
+    await request(app.getHttpServer())
+      .post('/starwars/films')
+      .set('Authorization', await authorizationHeader())
+      .send(oversizedFilm)
+      .expect(400);
+
+    expect(filmService.createFilm).not.toHaveBeenCalled();
   });
 
   it('GET /starwars/api/films returns external films', async () => {

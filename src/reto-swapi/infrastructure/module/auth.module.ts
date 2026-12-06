@@ -16,21 +16,33 @@ import { JwtAccessTokenProvider } from '../service/jwt-access-token.provider';
 import { UuidIdGenerator } from '../service/uuid-id.generator';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { MysqlModule } from './mysql.module';
+import { JWTValidation } from '../utils/validation/env/jwt-validation';
 
 @Module({
   imports: [
     MysqlModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('auth.jwtSecret'),
-        signOptions: {
-          algorithm: 'HS256',
-          expiresIn: configService.getOrThrow<number>(
-            'auth.jwtExpirationSeconds',
-          ),
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const jwtSecret = configService.getOrThrow<string>('auth.jwtSecret');
+        const jwtExpirationSeconds = configService.getOrThrow<number>(
+          'auth.jwtExpirationSeconds',
+        );
+        const jwtValidation = new JWTValidation();
+
+        jwtValidation.validateEnvironmentJWTsecret(jwtSecret);
+        jwtValidation.validateEnvironmentJWTexpirationSeconds(
+          jwtExpirationSeconds,
+        );
+
+        return {
+          secret: jwtSecret,
+          signOptions: {
+            algorithm: 'HS256',
+            expiresIn: jwtExpirationSeconds,
+          },
+        };
+      },
     }),
   ],
   providers: [

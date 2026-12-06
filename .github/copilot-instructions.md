@@ -108,6 +108,20 @@ claves `snake_case`; conserva esos nombres en los mapeos y respuestas públicas.
 - Antes de finalizar, revisa el impacto en tipos, inyección de dependencias,
   contratos públicos, pruebas y comportamiento existente.
 
+## Seguridad
+
+- Usa consultas SQL parametrizadas para todos los valores dinámicos; no
+  construyas SQL concatenando entradas de usuario.
+- Valida las entradas en los límites HTTP y define límites superiores para
+  paginación, arreglos y cargas que puedan producir trabajo o escrituras grandes.
+- Conserva las guardas existentes y define explícitamente la autorización de
+  operaciones de escritura; no presupongas roles que el dominio no modele.
+- No incluyas secretos en el código ni en logs. Valida la configuración JWT al
+  iniciar y verifica TLS, privilegios de base de datos y capacidad de conexiones
+  en el entorno de despliegue, sin asumir que están configurados por el código.
+- Gestiona el cierre de conexiones durante el apagado y dimensiona cualquier pool
+  según los límites de la base de datos y el número de instancias de la API.
+
 ## Convenciones de nombres
 
 - Usa `lowerCamelCase` para variables, parámetros, propiedades, funciones y
