@@ -75,6 +75,7 @@
     "collectCoverageFrom": [
       "src/reto-swapi/**/*.{ts,js}",
       "!src/reto-swapi/domain/entities/**",
+      "!src/reto-swapi/application/port/**",
       "!src/reto-swapi/infrastructure/**",
       "src/reto-swapi/infrastructure/repository/**/*.{ts,js}",
       "!src/app.module.ts",
