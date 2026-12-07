@@ -259,6 +259,36 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Integración continua
+
+GitHub Actions ejecuta el workflow en cada push a `develop`, `release` o
+`master`, y en cada pull request cuyo destino sea una de esas ramas. Usa Node.js
+24, instala las dependencias y ejecuta las pruebas unitarias, las pruebas e2e y
+la compilación. Si la validación falla, el job de despliegue no se ejecuta.
+
+Para desplegar servicios separados en Render:
+
+1. Crea un servicio **Web Service** desde el repositorio de GitHub para cada
+   rama (`develop`, `release` y `master`). Render detectará el `Dockerfile` y
+   construirá la imagen del proyecto.
+2. Desactiva **Auto-Deploy** en los tres servicios. De lo contrario, Render
+   podría desplegar un push antes de que termine el CI.
+3. En **Settings > Deploy Hook** de cada servicio, copia su URL y guárdala en
+   GitHub en **Settings > Secrets and variables > Actions** con estos nombres:
+   `RENDER_DEPLOY_HOOK_DEVELOP`, `RENDER_DEPLOY_HOOK_RELEASE` y
+   `RENDER_DEPLOY_HOOK_MASTER`, respectivamente.
+
+El job `Deploy to Render` solo se ejecuta para pushes a esas ramas, después de
+que `validate` termine correctamente. Envía a cada servicio el SHA exacto del
+commit que pasó las pruebas. Las pull requests ejecutan CI, pero no despliegan.
+No configures las URLs de los deploy hooks como variables públicas; son secretos
+que permiten iniciar despliegues.
+
+Para impedir merges cuando falla el CI, configura `CI / Tests and build` como
+verificación requerida en las reglas de protección de las tres ramas. El
+workflow no evita que GitHub reciba un push; garantiza que un push con CI fallido
+no active el despliegue en Render.
+
 ## Resources
 
 Check out a few resources that may come in handy when working with NestJS:
