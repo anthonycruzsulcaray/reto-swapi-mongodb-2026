@@ -152,11 +152,13 @@ Los comandos completos para levantar el proyecto con Docker están disponibles e
    docker compose -p swapi-dev -f docker-compose.dev.yml up --build
    ```
 
-3. La API queda disponible en `http://localhost:3000`. MySQL y MongoDB corren en
-   Docker; la API los alcanza por la red de Compose. MySQL se publica en
+3. La API queda disponible en `http://localhost:3000`. MySQL, PostgreSQL y
+   MongoDB corren en Docker; la API los alcanza por la red de Compose. MySQL se
+   publica en
    `localhost:3307`, según `MYSQL_PORT_DOCKER`, para no chocar con un MySQL local
    que use el puerto `3306`. La API dentro de Docker usa `mysql:3306`; ese puerto
-   interno es distinto del publicado en Windows.
+   interno es distinto del publicado en Windows. PostgreSQL se publica en
+   `localhost:5433`, según `POSTGRES_PORT_DOCKER`, y la API usa `postgres:5432`.
 
 El Compose de desarrollo crea la base `MYSQL_DATABASE_LOCAL`, pero no carga
 automáticamente los archivos SQL ni crea `swapi_auth`; importa los esquemas
@@ -166,6 +168,12 @@ conservan en volúmenes al detener los contenedores con
 `docker compose -p swapi-dev -f docker-compose.dev.yml down`; `down -v` también
 elimina permanentemente esos datos. Studio 3T se conecta a `localhost` en el
 puerto de `MONGO_PORT_DOCKER`.
+
+El Compose crea las bases PostgreSQL `swapi_auth` y `starwars_db`, y carga
+`database/postgres/schema.sql` al inicializar por primera vez el volumen. Las
+consultas PostgreSQL se conectan a cada base mediante constantes de
+infraestructura; la autenticación y las escrituras de películas del flujo
+existente siguen usando MySQL hasta cambiar sus adaptadores de repositorio.
 
 ### Aplicar cambios en Docker
 

@@ -1,4 +1,4 @@
-# Local development Compose: API, MySQL, and MongoDB.
+# Local development Compose: API, MySQL, PostgreSQL, and MongoDB.
 services:
   api:
     build:
@@ -13,6 +13,12 @@ services:
       MYSQL_USER_DB: ${MYSQL_USER_DB_LOCAL}
       MYSQL_PASSWORD_DB: ${MYSQL_PASSWORD_DB_LOCAL}
       MYSQL_DATABASE: ${MYSQL_DATABASE_LOCAL}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER_LOCAL:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_LOCAL:-change_this_local_postgres_password}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE_LOCAL:-starwars_db}
+      POSTGRES_POOL_MAX: ${POSTGRES_POOL_MAX:-5}
       MONGO_URI: ${MONGO_URI_DOCKER}
       MONGO_DB: ${MONGO_DB}
       JWT_SECRET: ${JWT_SECRET}
@@ -25,6 +31,8 @@ services:
       mysql:
         condition: service_started
       mongodb:
+        condition: service_started
+      postgres:
         condition: service_started
     restart: unless-stopped
 
@@ -53,6 +61,20 @@ services:
         max-file: "3"
     restart: unless-stopped
 
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER_LOCAL:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_LOCAL:-change_this_local_postgres_password}
+      POSTGRES_DB: starwars_db
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT_DOCKER:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/postgres/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    restart: unless-stopped
+
 volumes:
   mysql-data:
   mongo-data:
+  postgres-data:
