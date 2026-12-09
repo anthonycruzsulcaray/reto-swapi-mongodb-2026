@@ -3,14 +3,14 @@ jest.mock(
   () => ({ FilmQueryMongoDB: class FilmQueryMongoDB {} }),
 );
 jest.mock(
-  '../../src/reto-swapi/infrastructure/persistence/mysql/query/film.query',
-  () => ({ FilmQueryMysql: class FilmQueryMysql {} }),
+  '../../src/reto-swapi/infrastructure/persistence/postgres/query/film.query',
+  () => ({ FilmQueryPostgres: class FilmQueryPostgres {} }),
 );
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilmBodyEnglish } from '../../src/reto-swapi/domain/entities/film.entities';
 import { FilmQueryMongoDB } from '../../src/reto-swapi/infrastructure/persistence/mongodb/query/film.query';
-import { FilmQueryMysql } from '../../src/reto-swapi/infrastructure/persistence/mysql/query/film.query';
+import { FilmQueryPostgres } from '../../src/reto-swapi/infrastructure/persistence/postgres/query/film.query';
 import { HybridFilmRepository } from '../../src/reto-swapi/infrastructure/repository/film.repository';
 
 describe('HybridFilmRepository', () => {
@@ -40,18 +40,8 @@ describe('HybridFilmRepository', () => {
     findOne: jest.Mock;
     addNewFilm: jest.Mock;
   };
-  let mysql: {
-    init: jest.Mock;
+  let postgres: {
     addFilm: jest.Mock;
-    addFilmCharacters: jest.Mock;
-    addFilmPlanets: jest.Mock;
-    addFilmStarships: jest.Mock;
-    addFilmVehicles: jest.Mock;
-    addFilmSpecies: jest.Mock;
-  };
-  let transaction: {
-    commit: jest.Mock;
-    rollback: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -61,25 +51,15 @@ describe('HybridFilmRepository', () => {
       findOne: jest.fn(),
       addNewFilm: jest.fn(),
     };
-    transaction = {
-      commit: jest.fn(),
-      rollback: jest.fn((callback) => callback(null)),
-    };
-    mysql = {
-      init: jest.fn().mockResolvedValue({ transaction: () => transaction }),
-      addFilm: jest.fn((_film, conn) => conn),
-      addFilmCharacters: jest.fn((_value, conn) => conn),
-      addFilmPlanets: jest.fn((_value, conn) => conn),
-      addFilmStarships: jest.fn((_value, conn) => conn),
-      addFilmVehicles: jest.fn((_value, conn) => conn),
-      addFilmSpecies: jest.fn((_value, conn) => conn),
+    postgres = {
+      addFilm: jest.fn(),
     };
 
     module = await Test.createTestingModule({
       providers: [
         HybridFilmRepository,
         { provide: FilmQueryMongoDB, useValue: mongo },
-        { provide: FilmQueryMysql, useValue: mysql },
+        { provide: FilmQueryPostgres, useValue: postgres },
       ],
     }).compile();
     repository = module.get(HybridFilmRepository);
@@ -114,47 +94,23 @@ describe('HybridFilmRepository', () => {
     await expect(repository.getFilmById(999)).resolves.toBeNull();
   });
 
-  it('persists a film and its related values in MySQL before indexing it in MongoDB', async () => {
-    transaction.commit.mockResolvedValue([{ insertId: 7 }]);
+  it('persists a film in PostgreSQL before indexing it in MongoDB', async () => {
     const newFilm = { ...film, id: undefined as unknown as number };
+    const savedFilm = { ...film, id: 7 };
+    postgres.addFilm.mockResolvedValue(savedFilm);
 
-    await expect(repository.createFilm(newFilm)).resolves.toEqual({
-      ...film,
-      id: 7,
-    });
+    await expect(repository.createFilm(newFilm)).resolves.toEqual(savedFilm);
 
-    expect(mysql.addFilm).toHaveBeenCalledWith(newFilm, transaction);
-    expect(mysql.addFilmCharacters).toHaveBeenCalledWith(
-      'character-url',
-      transaction,
-    );
-    expect(mysql.addFilmPlanets).toHaveBeenCalledWith(
-      'planet-url',
-      transaction,
-    );
-    expect(mysql.addFilmStarships).toHaveBeenCalledWith(
-      'starship-url',
-      transaction,
-    );
-    expect(mysql.addFilmVehicles).toHaveBeenCalledWith(
-      'vehicle-url',
-      transaction,
-    );
-    expect(mysql.addFilmSpecies).toHaveBeenCalledWith(
-      'species-url',
-      transaction,
-    );
-    expect(transaction.commit).toHaveBeenCalledTimes(1);
-    expect(mongo.addNewFilm).toHaveBeenCalledWith({ ...film, id: 7 });
+    expect(postgres.addFilm).toHaveBeenCalledWith(newFilm);
+    expect(mongo.addNewFilm).toHaveBeenCalledWith(savedFilm);
   });
 
-  it('rolls back the MySQL transaction and rethrows persistence errors', async () => {
-    const error = new Error('commit failed');
-    transaction.commit.mockRejectedValue(error);
+  it('does not index a film in MongoDB when PostgreSQL persistence fails', async () => {
+    const error = new Error('database unavailable');
+    postgres.addFilm.mockRejectedValue(error);
 
     await expect(repository.createFilm({ ...film })).rejects.toBe(error);
 
-    expect(transaction.rollback).toHaveBeenCalledWith(expect.any(Function));
     expect(mongo.addNewFilm).not.toHaveBeenCalled();
   });
 });

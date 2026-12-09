@@ -8,7 +8,6 @@ import { AuthController } from './reto-swapi/infrastructure/controllers/auth.con
 import { StarwarsController } from './reto-swapi/infrastructure/controllers/starwars.controller';
 import { StarwarsModule } from './reto-swapi/infrastructure/module/starwars.module';
 import { RequestTimeoutInterceptor } from './reto-swapi/infrastructure/interceptors/request-timeout.interceptor';
-import { PostgresModule } from './reto-swapi/infrastructure/module/postgres.module';
 
 @Module({
   imports: [
@@ -27,7 +26,6 @@ import { PostgresModule } from './reto-swapi/infrastructure/module/postgres.modu
     }),
     AuthModule,
     StarwarsModule,
-    PostgresModule,
   ],
   controllers: [AuthController, StarwarsController],
   providers: [

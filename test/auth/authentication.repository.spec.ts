@@ -1,6 +1,6 @@
 jest.mock(
-  '../../src/reto-swapi/infrastructure/persistence/mysql/query/auth.query',
-  () => ({ AuthQueryMysql: class AuthQueryMysql {} }),
+  '../../src/reto-swapi/infrastructure/persistence/postgres/query/auth.query',
+  () => ({ AuthQueryPostgres: class AuthQueryPostgres {} }),
 );
 
 import { Test, TestingModule } from '@nestjs/testing';
@@ -9,12 +9,12 @@ import {
   RegisterAuthUser,
 } from '../../src/reto-swapi/domain/entities/user-auth';
 import { UserAlreadyExistsError } from '../../src/reto-swapi/domain/repository/authentication.repository';
-import { AuthQueryMysql } from '../../src/reto-swapi/infrastructure/persistence/mysql/query/auth.query';
-import { MysqlAuthenticationRepository } from '../../src/reto-swapi/infrastructure/repository/authentication.repository';
+import { AuthQueryPostgres } from '../../src/reto-swapi/infrastructure/persistence/postgres/query/auth.query';
+import { PostgresAuthenticationRepository } from '../../src/reto-swapi/infrastructure/repository/authentication.repository';
 
-describe('MysqlAuthenticationRepository', () => {
+describe('PostgresAuthenticationRepository', () => {
   let module: TestingModule;
-  let repository: MysqlAuthenticationRepository;
+  let repository: PostgresAuthenticationRepository;
   let authQuery: {
     createUser: jest.Mock;
     findByEmail: jest.Mock;
@@ -35,18 +35,18 @@ describe('MysqlAuthenticationRepository', () => {
     };
     module = await Test.createTestingModule({
       providers: [
-        MysqlAuthenticationRepository,
-        { provide: AuthQueryMysql, useValue: authQuery },
+        PostgresAuthenticationRepository,
+        { provide: AuthQueryPostgres, useValue: authQuery },
       ],
     }).compile();
-    repository = module.get(MysqlAuthenticationRepository);
+    repository = module.get(PostgresAuthenticationRepository);
   });
 
   afterEach(async () => {
     await module.close();
   });
 
-  it('creates a user through the MySQL query', async () => {
+  it('creates a user through the PostgreSQL query', async () => {
     authQuery.createUser.mockResolvedValue(savedUser);
 
     await expect(repository.createUser(newUser)).resolves.toEqual(savedUser);
@@ -54,27 +54,27 @@ describe('MysqlAuthenticationRepository', () => {
   });
 
   it('translates duplicate email errors into UserAlreadyExistsError', async () => {
-    authQuery.createUser.mockRejectedValue({ code: 'ER_DUP_ENTRY' });
+    authQuery.createUser.mockRejectedValue({ code: '23505' });
 
     await expect(repository.createUser(newUser)).rejects.toBeInstanceOf(
       UserAlreadyExistsError,
     );
   });
 
-  it('rethrows other errors from the MySQL query', async () => {
+  it('rethrows other errors from the PostgreSQL query', async () => {
     const error = new Error('database unavailable');
     authQuery.createUser.mockRejectedValue(error);
 
     await expect(repository.createUser(newUser)).rejects.toBe(error);
   });
 
-  it('rethrows null errors from the MySQL query', async () => {
+  it('rethrows null errors from the PostgreSQL query', async () => {
     authQuery.createUser.mockRejectedValue(null);
 
     await expect(repository.createUser(newUser)).rejects.toBeNull();
   });
 
-  it('rethrows non-object errors from the MySQL query', async () => {
+  it('rethrows non-object errors from the PostgreSQL query', async () => {
     authQuery.createUser.mockRejectedValue('database unavailable');
 
     await expect(repository.createUser(newUser)).rejects.toBe(
@@ -82,7 +82,7 @@ describe('MysqlAuthenticationRepository', () => {
     );
   });
 
-  it('finds a user by email through the MySQL query', async () => {
+  it('finds a user by email through the PostgreSQL query', async () => {
     authQuery.findByEmail.mockResolvedValue(savedUser);
 
     await expect(repository.findByEmail('leia@example.com')).resolves.toEqual(

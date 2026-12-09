@@ -8,7 +8,7 @@ import type { StarwarsRepository } from '../../domain/repository/starwars.reposi
 import { FILM_REPOSITORY } from '../../domain/repository/film.repository';
 import { STARWARS_REPOSITORY } from '../../domain/repository/starwars.repository';
 import { MongoModule } from './mongo.module';
-import { MysqlModule } from './mysql.module';
+import { PostgresModule } from './postgres.module';
 import { AuthModule } from './auth.module';
 import { HybridFilmRepository } from '../repository/film.repository';
 import { StarwarsApiRest } from '../external-api/swapi.api';
@@ -22,7 +22,7 @@ import { StarwarsApiRest } from '../external-api/swapi.api';
       }),
     }),
     MongoModule,
-    MysqlModule,
+    PostgresModule,
     AuthModule,
   ],
   providers: [

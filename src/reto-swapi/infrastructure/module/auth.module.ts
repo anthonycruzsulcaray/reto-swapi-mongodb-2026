@@ -10,17 +10,17 @@ import { ACCESS_TOKEN_PROVIDER } from '../../domain/repository/access-token.prov
 import type { AccessTokenProvider } from '../../domain/repository/access-token.provider';
 import { AUTHENTICATION_REPOSITORY } from '../../domain/repository/authentication.repository';
 import type { AuthenticationRepository } from '../../domain/repository/authentication.repository';
-import { MysqlAuthenticationRepository } from '../repository/authentication.repository';
+import { PostgresAuthenticationRepository } from '../repository/authentication.repository';
 import { BcryptPasswordHasher } from '../service/bcrypt-password.hasher';
 import { JwtAccessTokenProvider } from '../service/jwt-access-token.provider';
 import { UuidIdGenerator } from '../service/uuid-id.generator';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
-import { MysqlModule } from './mysql.module';
+import { PostgresModule } from './postgres.module';
 import { JWTValidation } from '../utils/validation/env/jwt-validation';
 
 @Module({
   imports: [
-    MysqlModule,
+    PostgresModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
@@ -70,7 +70,7 @@ import { JWTValidation } from '../utils/validation/env/jwt-validation';
     JwtAuthGuard,
     {
       provide: AUTHENTICATION_REPOSITORY,
-      useClass: MysqlAuthenticationRepository,
+      useClass: PostgresAuthenticationRepository,
     },
     {
       provide: ACCESS_TOKEN_PROVIDER,

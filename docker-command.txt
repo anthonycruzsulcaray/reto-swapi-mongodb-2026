@@ -9,13 +9,13 @@ el puerto/interfaz de la API en el Compose principal de produccion.
 IMPORTANTE
 ----------
 - docker-compose.yml es el Compose principal de PRODUCCION: inicia solo la API
-  y conecta con MySQL/MongoDB externos.
-- docker-compose.dev.yml es para DESARROLLO local: inicia API, MySQL y MongoDB
+  y conecta con PostgreSQL/MongoDB externos.
+- docker-compose.dev.yml es para DESARROLLO local: inicia API, PostgreSQL y MongoDB
   en contenedores.
 - En desarrollo usa siempre -p swapi-dev junto con
   -f docker-compose.dev.yml. Si omites -p, Compose puede crear otro proyecto
   con contenedores duplicados que intenten publicar los mismos puertos (3000,
-  3307 y 27018).
+  5433 y 27018).
 - No subas ni compartas .env. Para pruebas, usa credenciales y bases de staging;
   no conectes pruebas locales a bases con datos de produccion.
 - Los nombres de proyecto swapi-dev y swapi-prod mantienen separados los
@@ -60,7 +60,7 @@ Si Compose informa que un puerto ya esta ocupado, revisa los contenedores activo
 con `docker ps` y confirma que estas usando el mismo nombre de proyecto antes de
 iniciar otro. No detengas contenedores hasta identificar que servicio los usa.
 No uses `down -v` para actualizar: ese comando tambien borra los volumenes y los
-datos locales de MySQL y MongoDB.
+datos locales de PostgreSQL y MongoDB.
 
 
 DESARROLLO LOCAL: docker-compose.dev.yml
@@ -70,7 +70,7 @@ Validar el Compose, sin iniciar servicios:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml config --quiet
 
-Construir la API e iniciar API, MySQL y MongoDB mostrando logs:
+Construir la API e iniciar API, PostgreSQL y MongoDB mostrando logs:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml up --build
 
@@ -101,7 +101,7 @@ Seguir todos los logs o solo los de un servicio:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml logs -f
    docker compose -p swapi-dev -f docker-compose.dev.yml logs -f api
-   docker compose -p swapi-dev -f docker-compose.dev.yml logs -f mysql
+   docker compose -p swapi-dev -f docker-compose.dev.yml logs -f postgres
    docker compose -p swapi-dev -f docker-compose.dev.yml logs -f mongodb
 
 Salir del seguimiento con Ctrl+C. Si se iniciaron con -d, los servicios siguen
@@ -119,7 +119,7 @@ Detener y eliminar contenedores y red, conservando los datos de las bases:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml down
 
-BORRAR PERMANENTEMENTE los volumenes y todos los datos locales de MySQL y
+BORRAR PERMANENTEMENTE los volumenes y todos los datos locales de PostgreSQL y
 MongoDB:
 
    docker compose -p swapi-dev -f docker-compose.dev.yml down -v
@@ -176,7 +176,7 @@ versiones.
 PRODUCCION / STAGING: docker-compose.yml (archivo predeterminado)
 ----------------------------------------------------------------
 
-Este Compose inicia solo la API. RDS y MongoDB Atlas deben existir, tener los
+Este Compose inicia solo la API. PostgreSQL administrado y MongoDB Atlas deben existir, tener los
 esquemas/tablas necesarios y aceptar conexiones desde el equipo donde se ejecuta
 la API.
 

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE DATABASE starwars_db;
 \connect starwars_db
 
 CREATE TABLE IF NOT EXISTS film (

@@ -44,7 +44,7 @@ responsabilidades entre capas. Las dependencias deben apuntar hacia el interior.
 
 `src/app.module.ts` es el punto de composición de Nest: carga la configuración
 global y registra los módulos de autenticación y Star Wars. `src/main.ts`
-inicia la aplicación. La configuración de MySQL, MongoDB y JWT se define en
+inicia la aplicación. La configuración de PostgreSQL, MongoDB y JWT se define en
 `src/app.properties.ts`; la URL base de SWAPI la lee directamente
 `StarwarsApiRest` desde `API_URL_BASE`.
 
@@ -57,7 +57,7 @@ TypeScript, que no existen en runtime.
 
 Los adaptadores y el ensamblado están en `infrastructure`:
 
-- `AuthModule` conecta `AuthenticationRepository` con MySQL,
+- `AuthModule` conecta `AuthenticationRepository` con PostgreSQL,
   `AccessTokenProvider` con JWT, `PasswordHasher` con bcrypt y `IdGenerator`
   con UUID. Usa proveedores `useFactory` para construir servicios de aplicación
   y enlaza cada token con su implementación concreta.
@@ -65,7 +65,7 @@ Los adaptadores y el ensamblado están en `infrastructure`:
   `StarwarsRepository` con el cliente REST de SWAPI.
 - `HybridFilmRepository` lee películas desde MongoDB y las convierte al modelo
   de dominio mediante `FilmMapper`. Al crear una película, escribe la película y
-  sus relaciones en una transacción MySQL y después guarda el documento en
+  sus relaciones en una transacción PostgreSQL y después guarda el documento en
   MongoDB.
 - `AuthController` expone registro e inicio de sesión. `StarwarsController`
   valida parámetros y cuerpos con Joi y aplica `JwtAuthGuard` a sus rutas.
@@ -154,8 +154,8 @@ claves `snake_case`; conserva esos nombres en los mapeos y respuestas públicas.
   mocks de sus contratos. Las pruebas de repositorio sustituyen clientes de
   persistencia; las pruebas `*.e2e-spec.ts` levantan un módulo Nest de prueba y
   hacen peticiones HTTP con Supertest.
-- La autenticación guarda usuarios en MySQL; `MysqlAuthenticationRepository`
-  convierte la clave duplicada `ER_DUP_ENTRY` en `UserAlreadyExistsError`, que
+- La autenticación guarda usuarios en PostgreSQL; `PostgresAuthenticationRepository`
+  convierte la clave duplicada `23505` en `UserAlreadyExistsError`, que
   `AuthService` transforma en el conflicto HTTP de registro.
 - No leas ni incluyas `.env` en cambios: contiene valores locales y está
   ignorado por Git. Usa `.env.example` como referencia y mantén secretos fuera

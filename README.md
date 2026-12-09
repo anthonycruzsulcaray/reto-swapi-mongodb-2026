@@ -57,9 +57,10 @@ $ npm install
 ## Registro y autenticación
 
 Antes de iniciar la aplicación, crea la base y tabla de usuarios ejecutando
-`database/auth-schema.sql` en MySQL. La base de autenticación se llama `swapi_auth`.
-La conexión usa `HOST`, `PORT`, `USER_DB` y `PASSWORD_DB` ya configurados para MySQL
-en este proyecto.
+`database/postgres/schema.sql` en PostgreSQL. La base de autenticación se llama
+`swapi_auth`; la de películas, `starwars_db`. El Compose de desarrollo carga este
+esquema al inicializar un volumen PostgreSQL nuevo. Para una base administrada,
+crea ambas bases y aplica el esquema con un usuario que tenga los permisos necesarios.
 
 El endpoint público `POST /auth/register` recibe nombre, email y contraseña:
 
@@ -152,39 +153,36 @@ Los comandos completos para levantar el proyecto con Docker están disponibles e
    docker compose -p swapi-dev -f docker-compose.dev.yml up --build
    ```
 
-3. La API queda disponible en `http://localhost:3000`. MySQL, PostgreSQL y
-   MongoDB corren en Docker; la API los alcanza por la red de Compose. MySQL se
-   publica en
-   `localhost:3307`, según `MYSQL_PORT_DOCKER`, para no chocar con un MySQL local
-   que use el puerto `3306`. La API dentro de Docker usa `mysql:3306`; ese puerto
-   interno es distinto del publicado en Windows. PostgreSQL se publica en
-   `localhost:5433`, según `POSTGRES_PORT_DOCKER`, y la API usa `postgres:5432`.
+3. La API queda disponible en `http://localhost:3000`. PostgreSQL y MongoDB
+   corren en Docker; la API los alcanza por la red de Compose. PostgreSQL se
+   publica en `localhost:5433`, según `POSTGRES_PORT_DOCKER`, y la API usa
+   `postgres:5432`.
 
-El Compose de desarrollo crea la base `MYSQL_DATABASE_LOCAL`, pero no carga
-automáticamente los archivos SQL ni crea `swapi_auth`; importa los esquemas
-necesarios desde Workbench, conectado a `localhost` en el puerto de
-`MYSQL_PORT_DOCKER`, antes de probar los endpoints. Los datos de ambas bases se
-conservan en volúmenes al detener los contenedores con
+El Compose crea las bases PostgreSQL `swapi_auth` y `starwars_db`, y carga
+`database/postgres/schema.sql` al inicializar por primera vez el volumen. La
+autenticación y las escrituras relacionales de películas usan PostgreSQL. Las
+lecturas de películas siguen usando MongoDB; al crear una película, primero se
+guarda en PostgreSQL y luego se indexa en MongoDB. Los datos se conservan en
+volúmenes al detener los contenedores con
 `docker compose -p swapi-dev -f docker-compose.dev.yml down`; `down -v` también
 elimina permanentemente esos datos. Studio 3T se conecta a `localhost` en el
 puerto de `MONGO_PORT_DOCKER`.
 
-El Compose crea las bases PostgreSQL `swapi_auth` y `starwars_db`, y carga
-`database/postgres/schema.sql` al inicializar por primera vez el volumen. Las
-consultas PostgreSQL se conectan a cada base mediante constantes de
-infraestructura; la autenticación y las escrituras de películas del flujo
-existente siguen usando MySQL hasta cambiar sus adaptadores de repositorio.
+La aplicación no copia automáticamente datos existentes de MySQL a PostgreSQL.
+Antes de cambiar un entorno con datos, respáldalos y migra usuarios, películas y
+relaciones; verifica también que los IDs y las secuencias de PostgreSQL coincidan.
+Los archivos SQL MySQL que ya existen en `database/` no se ejecutan en PostgreSQL.
 
 ### Aplicar cambios en Docker
 
 Usa siempre el nombre de proyecto `swapi-dev` y el archivo de desarrollo en los
 comandos locales. Omitir `-p swapi-dev` hace que Compose derive otro nombre del
 directorio y cree contenedores separados; si los servicios existentes ya usan
-los puertos `3000`, `3307` o `27018`, el inicio fallará porque esos puertos ya
+los puertos `3000`, `5433` o `27018`, el inicio fallará porque esos puertos ya
 están ocupados.
 
 Si cambiaste valores de configuración de la API en `.env` o en Compose, recrea
-solo la API para aplicar los nuevos valores, sin reiniciar MySQL ni MongoDB:
+solo la API para aplicar los nuevos valores, sin reiniciar PostgreSQL ni MongoDB:
 
 ```bash
 docker compose -p swapi-dev -f docker-compose.dev.yml up -d --no-deps --force-recreate api
@@ -200,7 +198,7 @@ docker compose -p swapi-dev -f docker-compose.dev.yml up -d --build --no-deps --
 docker compose -p swapi-prod up --build -d api
 ```
 
-Para iniciar por primera vez todo el entorno local, incluyendo API, MySQL y
+Para iniciar por primera vez todo el entorno local, incluyendo API, PostgreSQL y
 MongoDB, usa:
 
 ```bash
@@ -224,9 +222,9 @@ Usa solo el comando del entorno que corresponda. Los comandos completos están
 en [`docker-command.txt`](./docker-command.txt).
 
 Esta configuración es para desarrollo local. Para EC2, primero construye y
-prueba la imagen de la API; en producción recomiendo usar Amazon RDS para MySQL
-y un servicio MongoDB administrado, en vez de guardar ambas bases en el disco
-del mismo EC2. Guarda secretos en AWS Secrets Manager o Systems Manager
+prueba la imagen de la API; en producción recomiendo usar Amazon RDS for
+PostgreSQL y un servicio MongoDB administrado, en vez de guardar ambas bases en
+el disco del mismo EC2. Guarda secretos en AWS Secrets Manager o Systems Manager
 Parameter Store, no en la imagen ni en el repositorio, y limita los puertos de
 las bases a la red privada.
 
@@ -240,9 +238,9 @@ docker compose -p swapi-prod up --build -d
 ```
 
 El archivo predeterminado `docker-compose.yml` inicia solo la API y mapea
-`MYSQL_HOST`, `MYSQL_PORT`,
-`MYSQL_USER_DB`, `MYSQL_PASSWORD_DB`, `MYSQL_DATABASE`, `MONGO_URI`, `MONGO_DB`
-y la configuración JWT desde `.env`. En AWS, permite el acceso a RDS desde el
+`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+`POSTGRES_DATABASE`, `POSTGRES_POOL_MAX`, `MONGO_URI`, `MONGO_DB` y la
+configuración JWT desde `.env`. En AWS, permite el acceso a RDS desde el
 grupo de seguridad de EC2 y configura la lista de acceso de Atlas para la
 conexión de EC2. Para tráfico público, limita el puerto de la API en el grupo de
 seguridad o colócala detrás de un balanceador.

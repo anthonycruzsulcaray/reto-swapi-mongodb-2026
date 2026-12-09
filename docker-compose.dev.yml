@@ -1,4 +1,4 @@
-# Local development Compose: API, MySQL, PostgreSQL, and MongoDB.
+# Local development Compose: API, PostgreSQL, and MongoDB.
 services:
   api:
     build:
@@ -8,11 +8,6 @@ services:
       - "${API_PORT_DOCKER:-127.0.0.1:3000}:3000"
     environment:
       API_URL_BASE: ${API_URL_BASE}
-      MYSQL_HOST: mysql
-      MYSQL_PORT: "3306"
-      MYSQL_USER_DB: ${MYSQL_USER_DB_LOCAL}
-      MYSQL_PASSWORD_DB: ${MYSQL_PASSWORD_DB_LOCAL}
-      MYSQL_DATABASE: ${MYSQL_DATABASE_LOCAL}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       POSTGRES_USER: ${POSTGRES_USER_LOCAL:-postgres}
@@ -28,24 +23,10 @@ services:
       REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-15000}
       SWAPI_TIMEOUT_MS: ${SWAPI_TIMEOUT_MS:-10000}
     depends_on:
-      mysql:
-        condition: service_started
       mongodb:
         condition: service_started
       postgres:
-        condition: service_started
-    restart: unless-stopped
-
-  mysql:
-    image: mysql:8.4
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD_DB_LOCAL}
-      MYSQL_ROOT_HOST: "%"
-      MYSQL_DATABASE: ${MYSQL_DATABASE_LOCAL}
-    ports:
-      - "127.0.0.1:${MYSQL_PORT_DOCKER:-3307}:3306"
-    volumes:
-      - mysql-data:/var/lib/mysql
+        condition: service_healthy
     restart: unless-stopped
 
   mongodb:
@@ -64,17 +45,20 @@ services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: ${POSTGRES_USER_LOCAL:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_LOCAL:-change_this_local_postgres_password}
-      POSTGRES_DB: starwars_db
+      POSTGRES_USER: ${POSTGRES_USER_LOCAL}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_LOCAL}
     ports:
       - "127.0.0.1:${POSTGRES_PORT_DOCKER:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./database/postgres/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
 volumes:
-  mysql-data:
   mongo-data:
   postgres-data:
